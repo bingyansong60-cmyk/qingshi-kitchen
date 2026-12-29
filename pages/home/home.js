@@ -13,12 +13,12 @@ const idx=e=>Number(e.currentTarget.dataset.i)
 const toast=title=>wx.showToast({title,icon:'none'})
 const blank=()=>({start:today(),plan:-1,days:{},weights:{},buy:{},people:1,unit:1})
 const groups=['谷薯主食','肉蛋奶豆','蔬菜水果','坚果酱料']
-const qty={即食燕麦:55,全麦吐司:90,挂面:90,荞麦面:90,全麦饼:100,馒头:110,花卷:110,红薯:250,土豆:230,玉米:1}
-const protein={鸡腿肉:130,鸡胸肉:130,鱼片:150,虾仁:130,牛肉片:120,里脊肉:120,鸡蛋:1,牛奶:250,原味酸奶:200,豆腐:180,豆干:100,豆皮:80,干豆腐:100}
+const qty={大米:80,微波米饭:200,即食熟米饭:200,南瓜籽仁:15,即食燕麦:55,全麦吐司:90,挂面:90,荞麦面:90,全麦饼:100,馒头:110,花卷:110,红薯:250,土豆:230,玉米:1}
+const protein={即食鸡胸肉:120,即食豆干:110,无糖豆浆:250,鸡腿肉:130,鸡胸肉:130,鱼片:150,虾仁:130,牛肉片:120,里脊肉:120,鸡蛋:1,牛奶:250,原味酸奶:200,豆腐:180,豆干:100,豆皮:80,干豆腐:100}
 function category(s){return qty[s]?0:protein[s]?1:/核桃|芝麻酱/.test(s)?3:2}
 function amount(s,n){
  const v=qty[s]||protein[s]||({核桃:15,芝麻酱:15,香菇:70,彩椒:80,青椒:80}[s])||150
- return v*n+({玉米:' 根',鸡蛋:' 个',牛奶:' 毫升'}[s]||' 克')
+ return v*n+({无糖豆浆:' 毫升',玉米:' 根',鸡蛋:' 个',牛奶:' 毫升'}[s]||' 克')
 }
 function count(r){return labels.slice(0,5).filter((_,i)=>r&&r[i]).length}
 function dish(p,i){
@@ -38,9 +38,11 @@ Page({
   const s=this.db,n=this.n,now=this.now=today(),p=s.plan
   if(p<0)return
   const day=(n-s.start)%30,base=n-day,first=n-day%3,r=s.days[n]||{},total=count(r)
-  const meals=[0,1,2].map(i=>Object.assign(dish(p,day*3+i),{label:labels[i],time:['07:30','12:30','18:30'][i],log:r[i]||''}))
+  const smart=this.buildPlan&&this.buildPlan(s,n)
+  const meals=[0,1,2].map(i=>Object.assign(smart?smart.menus[i]:dish(p,day*3+i),{label:labels[i],time:['07:30','12:30','18:30'][i],log:r[i]||''}))
   let cart={},batch=[first,p,s.people].join('_')
-  for(let i=0;i<9;i++)dish(p,(first-base)*3+i).food.forEach(f=>cart[f]=(cart[f]||0)+1)
+  if(smart){cart=smart.cart;batch=smart.batch}
+  else for(let i=0;i<9;i++)dish(p,(first-base)*3+i).food.forEach(f=>cart[f]=(cart[f]||0)+1)
   let items=Object.keys(cart).map(name=>({name,amount:amount(name,cart[name]*s.people),done:!!(s.buy[batch]||{})[name]}))
   const lists=groups.map((name,i)=>({name,items:items.filter(x=>category(x.name)===i)})).filter(x=>x.items.length)
   const history=Object.keys(s.weights).sort((a,b)=>b-a).map(k=>({k,date:date(k),value:+(s.weights[k]*s.unit).toFixed(2)}))
@@ -54,7 +56,7 @@ Page({
    progress=Math.max(0,Math.min(100,Math.round(100*(g.start-latest)/(g.start-g.end))))
   }
   const days=Array.from({length:30},(_,i)=>({n:base+i,d:i+1,full:count(s.days[base+i])===5}))
-  this.setData({p,plan:kitchens[p][0],n,now,day:day+1,days,base,date:date(n),today:date(now),future:n>now,first,batch,range:date(first).slice(5)+' 至 '+date(first+2).slice(5),people:s.people,lists,bought:items.filter(x=>x.done).length,num:items.length,meals,r,activity:act[day],strength:act[day].includes('力量'),total,stars:Object.keys(s.days).filter(k=>count(s.days[k])===5).length,history,chart,goal,progress,hasGoal:!!g,unit:s.unit===1?'kg':'斤',latest:history.length?history[0].value:'—',from:date(s.start)})
+  this.setData({p,plan:smart?smart.plan:kitchens[p][0],n,now,day:day+1,days,base,date:date(n),today:date(now),future:n>now,first,batch,range:date(first).slice(5)+' 至 '+date(first+2).slice(5),people:s.people,lists,bought:items.filter(x=>x.done).length,num:items.length,meals,r,activity:smart?smart.activity:act[day],strength:smart?smart.strength:act[day].includes('力量'),total,stars:Object.keys(s.days).filter(k=>count(s.days[k])===5).length,history,chart,goal,progress,hasGoal:!!g,unit:s.unit===1?'kg':'斤',latest:history.length?history[0].value:'—',from:date(s.start)})
  },
  choose(e){this.setData({pick:idx(e)})},
  start(){const s=this.db;if(s.plan<0)s.start=today();s.plan=this.data.pick;this.n=Math.max(today(),s.start);if(this.save())this.setData({choosing:false,tab:1,modal:''});this.top()},

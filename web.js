@@ -15,9 +15,12 @@ const wx={
  pageScrollTo:()=>window.scrollTo(0,0),reLaunch:()=>location.reload()
 }
 function Page(o){
- app=o
+ app=Object.assign(o,smartActions)
  app.setData=patch=>{Object.assign(o.data,patch);if(!queued){queued=true;queueMicrotask(()=>{queued=false;paint()})}}
  app.onLoad()
+ if(!app.db.pref)app.data.choosing=true
+ app.data.config=app.db.pref||defaultPref(app.db.plan)
+ app.data.tabs=["计划","采购","体重","进度"]
 }
 function esc(v){return String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
 function btn(a,t,i='',cls=''){return `<button class="${cls}" data-a="${a}" data-i="${i}">${t}</button>`}
@@ -34,25 +37,71 @@ const symbols=[
 ]
 const ico=i=>`<svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${symbols[i]}</svg>`
 function welcome(d){
- return `<div class="welcome">${bean}<h1>家里有哪些厨具？</h1><p>选择一套组合，小青帮你安排 30 天无米饭三餐</p>
- <div class="choices">${d.kitchens.map(([name,tools,tip],i)=>btn('choose',`<div class="tool t${i}"></div><div><h3>${name}</h3><strong>${tools}</strong><small>${tip}</small></div><i class="tick">${d.pick===i?'✓':''}</i>`,i,d.pick===i?'picked':'')).join('')}</div>
- ${btn('start','生成菜单和采购清单　→','','primary')}
- ${d.p>=0?btn('back','取消切换'): '<small>可随时更换厨具 · 记录仅保存在当前浏览器</small>'}</div>`
+ const c=d.config
+ const opt=(key,i,title,yes)=>`<button class="opt" data-a="option" data-key="${key}" data-i="${i}" aria-pressed="${yes}">${title}</button>`
+ const heating=c.gear.some(i=>[0,1,2].includes(i))
+ return `<div class="setup">
+ <div class="row hero">${bean}<div><b>30 天 · 饮食与运动</b><h1>定制我的计划</h1><small>按家里的厨具搭配三餐，随时可改。</small></div></div>
+ <h3>01　家里有哪些厨具？ <small>可多选</small></h3>
+ <div class="options quick">${['家常双锅','轻松蒸煮','全能小家电'].map((s,i)=>opt('preset',i,s,c.gear.join()===presets[i].join())).join('')}</div>
+ <div class="machines">${gearNames.map((n,i)=>opt('gear',i,'<span class="appliance a'+i+'"></span>'+n,c.gear.includes(i))).join('')}</div>
+ <small>${!c.gear.length?'未选厨具，将安排免开火餐。':'已选 '+c.gear.map(k=>gearNames[k]).join('、')}</small>
+ <h3>02　主食偏好</h3><div class="options pair">${opt('rice',1,'🍚　米饭版',c.rice)}${opt('rice',0,'🍠　无米饭版',!c.rice)}</div>
+ <small>${c.rice?(heating?'每天午餐有米饭，晚餐轮换米饭和其他主食。':c.gear.includes(6)?'请准备可微波加热的熟米饭。':'请另备新鲜米饭或可直接食用的熟米饭。'):'以面食、全谷物和薯类替代米饭，保留主食。'}</small>
+ <h3>03　运动基础</h3><div class="options pair">${levels.map((t,i)=>opt('level',i,t,c.level===i)).join('')}</div>
+ <small>第一周从每天 ${10+c.level*5} 分钟步行起步，每周安排力量练习和休息。</small>
+ <h3>04　不想吃的食材 <small>选填</small></h3><div class="options">${exclusions.map((t,i)=>opt('avoid',i,t,c.avoid.includes(i))).join('')}</div>
+ <small>仅筛选菜单主料。过敏者请自行核对调料和预包装食品的配料表。</small>
+ <div class="confirm">${btn('start',d.p<0?'生成 30 天计划　→':'更新计划，保留记录','','primary')}${d.p>=0?btn('back','取消'):'<small>无需登录 · 记录仅存当前浏览器</small>'}</div></div>`
+}
+function numbers(parts){
+ return '<div class="numbers">'+parts.map(([v,t])=>'<div><strong>'+esc(v??'—')+'</strong><small>'+t+'</small></div>').join('')+'</div>'
+}
+function daily(d){
+ const r=d.r
+ return card(head('每日记录',d.future?'':btn('metric','填写 / 修改 ›'))+
+ numbers([[r.mins,'运动 · 分钟'],[r.steps,'步数'],[r.sleep,'睡眠 · 小时'],[r.water,'饮水 · 毫升'],[r.waist,'腰围 · 厘米'],[r.feel||'—','体感']])+
+ (r.exercise||r.memo?'<p class="wrap">'+esc([r.exercise,r.memo].filter(Boolean).join(' · '))+'</p>':'')+
+ (d.future?'':`<div class="row split line">${btn('waterPlus','＋ 250 ml 水','','pill')}${btn('weigh',app.db.weights[d.n]?'修改当日体重':'＋ 记体重',d.n)}</div>`))
+}
+function trainingView(d){
+ const t=training(d.day-1,(app.db.pref||defaultPref(d.p)).level,d.r.feel==='累'||app.db.days[d.n-1]?.feel==='累')
+ const check=i=>d.future?'':btn('toggle',d.r[i]?'✓ 已打卡':'打卡',i,d.r[i]?'pill':'chip')
+ return '<h2>运动与作息</h2>'+card('<small>阶段 '+t.week+' / 4　'+['适应','建立节奏','稳步增加','巩固'][t.week-1]+'</small>'+head('👟 '+d.activity,check(3))+
+ (d.strength?'<p>每轮做 6 次稳椅坐站、6 次靠墙俯卧撑和 8 次扶墙提踵。慢起慢落，组间休息 1 分钟。</p>':'')+
+ (t.rest?'<p>今天不安排训练，按需要轻柔伸展或充分休息。</p>':'<p>从慢走热身开始，可分段原地踏步。保持能说话的强度，结束前放慢脚步，不适就停。</p>')+
+ '<small>打卡只记完成状态。实际运动分钟请在每日记录里填写。</small><hr>'+head('🌙 规律作息',check(4))+'<p>07:00 起床 · 工作间隙起身走走 · 22:30 放下手机 · 23:00 入睡。按日程调整。</p>')+daily(d)
+}
+function report(d){
+ const s=app.db,end=d.now,w=summary(s,end,7),month=summary(s,end,30)
+ const prior=summary(s,end-7,7)
+ let streak=0,k=end
+ if(count(s.days[k])!==5)k--
+ while(k>=s.start&&count(s.days[k])===5){streak++;k--}
+ const dif=w.weigh>=3&&prior.weigh>=3?(w.kg-prior.kg).toFixed(1):null
+ const advice=s.days[end]?.feel==='累'?'今天标记了疲劳，明天会优先安排恢复。':!w.logged?'完成运动后，补记实际分钟，周报就能汇总。':w.meals<7?'试试先记下一顿实际吃过的饭，没按菜单吃也能记录。':'已记录 '+w.meals+' 餐。下一周继续保持规律饮食和充足休息。'
+ return head('我的进度',btn('exportLog','导出 CSV ↓'))+card('<h3>最近 7 天</h3>'+
+ numbers([[w.meals,'已记餐次'],[w.move,'运动分钟'],[w.walk,'累计步数'],[w.sleep,'平均睡眠 h'],[w.kg,'平均体重 '+d.unit],[w.full,'集齐天数']])+
+ '<small>按有记录的日期计算平均值，体重共 '+w.weigh+' 天。'+(dif===null?'连续两周各记录至少 3 天体重后显示周均变化。':'比前一周平均体重变化 '+(dif>0?'+':'')+dif+' '+d.unit+'。')+'</small><p>'+advice+'</p>')+
+ card('<h3>最近 30 天</h3>'+numbers([[month.meals,'已记餐次'],[month.move,'运动分钟'],[month.full,'集齐天数']])+'<small>截至今天或昨天，连续集齐 '+streak+' 天。体重不参与打卡评分。</small>')
+}
+function metricForm(d){
+ return '<h2>每日记录</h2><small>'+d.date+' · 选填，清空后保存可删除。</small><label>实际运动<input data-k="exercise" maxlength="50" value="'+esc(d.exercise)+'" placeholder="例如散步、靠墙俯卧撑"></label><div class="fields">'+measures.map(([k,label])=>'<label>'+label+'<input inputmode="decimal" data-k="'+k+'" value="'+esc(d[k])+'"></label>').join('')+
+ '<label>体感<select data-k="feel">'+['','轻松','适中','累'].map(x=>'<option value="'+x+'" '+(x===d.feel?'selected':'')+'>'+(x||'未选')+'</option>').join('')+'</select></label></div><small>标记「累」会降低当天及次日的计划强度，已完成的打卡保留。</small><label>饮食感受 / 备注<textarea maxlength="250" data-k="memo">'+esc(d.memo)+'</textarea></label>'+btn('saveMetric','保存记录','','primary')
 }
 function dateNav(d){
  const cart=d.tab===1,prev=cart?d.first-3:d.n-1
- return `<div class="row split">${btn('settings',d.plan+' ⇄')}<button class="pill" data-a="open" data-m="calendar">第 ${d.day} / 30 天 ▾</button></div>
+ return `<div class="row split">${btn('settings',d.plan+' ⚙')}<button class="pill" data-a="open" data-m="calendar">第 ${d.day} / 30 天 ▾</button></div>
  <div class="row split date"><button data-a="go" data-i="${prev}" ${prev<app.db.start?'disabled':''} aria-label="上一组">‹</button><button data-a="open" data-m="calendar">${cart?d.range:d.date+(d.future?' · 预览':d.n===d.now?' · 今天':' · 回顾')}</button>${btn('go','›',cart?d.first+3:d.n+1)}</div>`
 }
 function mealsView(d){
  const check=i=>d.future?'':btn('toggle',d.r[i]?'✓ 已打卡':'打卡',i,d.r[i]?'pill':'chip')
- return dateNav(d)+`<div class="banner row">${bean}<div class="grow"><h3>${d.future?'提前看看吃什么':d.total===5?'五颗星集齐啦！':'好好吃饭，慢慢来'}</h3>${bar(d.total*20)}<small>⭐ 已完成 ${d.total} / 5 项</small></div></div>`
+ return dateNav(d)+`<div class="banner row">${bean}<div class="grow"><h3>${d.future?'提前看看吃什么':d.total===5?'五颗星集齐啦！':'第 ' +d.day+' 天 · 坚持好习惯'}</h3>${bar(d.total*20)}<small>⭐ 已完成 ${d.total} / 5 项</small></div></div>`
+ +(d.future?'':'<div class="actions">'+btn('metric','＋ 每日记录')+btn('waterPlus','＋ 250 ml 水')+btn('weigh','＋ 体重',d.n)+'</div>')
  +head('一日三餐',btn('tab','采购清单 ›',1))
- +d.meals.map((m,i)=>card(btn('recipe',pic(m)+`<div><b>${m.label}　${m.time}</b><h3>${m.name}</h3><small>${m.tool} · 看做法 ›</small></div>`,i,'row meal')+(d.future?'':`<div class="row split line">${btn('edit',m.log?'已吃 · '+esc(m.log):'＋ 记实际饮食',i,'left')}${check(i)}</div>`))).join('')
+ +d.meals.map((m,i)=>card(btn('recipe',pic(m)+`<div><b>${m.label}　${m.time}</b><h3>${m.name}</h3><small>${m.tool} · 约 ${m.mins} 分钟 · 做法 ›</small></div>`,i,'row meal')+`<div class="row split line">${d.future?'':btn('edit',m.log?'已吃 · '+esc(m.log):'＋ 记实际饮食',i,'left')}${m.log?'':btn('swap','换一道',i,'swap')}${check(i)}</div>`)).join('')
  +(d.future?'':btn('edit',d.r[5]?'加餐 · '+esc(d.r[5]):'＋ 记录加餐或饮品',5,'left'))
- +'<h2>居家运动与作息</h2>'+card(head('👟 '+d.activity,check(3))+
- (d.strength?'<p>每轮做 6 次稳椅坐站、6 次靠墙俯卧撑和 8 次扶墙提踵。动作慢一点，组间休息 1 分钟。</p>':'')+
- '<p>可原地踏步或分段走，以能说话为宜。不适就停，休息日也可以打卡。</p><hr>'+head('🌙 规律作息',check(4))+'<p>07:00 起床 · 工作间隙起身走走 · 22:30 放下手机 · 23:00 入睡。按自己的日程调整。</p>')
+ +trainingView(d)
 }
 function cartView(d){
  return dateNav(d)+head('三天采购清单',`<select aria-label="用餐人数" data-change="people">${[1,2,3,4,5,6].map(n=>`<option value="${n-1}" ${d.people===n?'selected':''}>${n} 人份</option>`).join('')}</select>`)+
@@ -69,7 +118,7 @@ function weightView(d){
  d.history.map(h=>`<div class="row split line">${h.date}${btn('weigh',h.value+' '+d.unit+' · 修改',h.k)}${btn('remove','删除',h.k,'red')}</div>`).join('')
 }
 function profile(d){
- return bean+head('集齐 '+d.stars+' 天','<small>开始于 '+d.from+'</small>')+
+ return report(d)+
  card(head('我的厨房',btn('settings',d.plan+' ›'))+head('体重管理',btn('tab','查看 ›',2))+
  `<label>回看饮食和打卡<input type="date" data-change="review" min="${d.from}" max="${d.today}" value="${d.today}"></label>`)+
  card('<h3>吃得合适，比打满分重要</h3><p>菜单供一般成年人参考，每 30 天循环。采购量不是摄入上限。按饥饱和活动量增减主食、蔬菜、蛋白质和加餐。未成年人、孕哺期、慢性病或有进食障碍史者请先咨询专业人员。</p>')+
@@ -79,11 +128,12 @@ function popup(d){
  const input=(k,label)=>`<label>${label}<input inputmode="decimal" data-k="${k}" value="${esc(d[k])}"></label>`
  const ok=(a,t)=>btn(a,t,'','primary')
  switch(d.modal){
+ case 'metrics':return metricForm(d)
  case 'calendar':return '<h2>30 天计划</h2><div class="grid">'+d.days.map(x=>btn('go',x.d,x.n,x.n===d.n?'chip':x.full?'pill':'')).join('')+'</div><p>浅绿表示集齐 5 项 · 未来日期仅供预览</p>'+btn('go','回到今天',d.now,'primary')
  case 'recipe':{const m=d.meal;return pic(m)+'<h2>'+m.name+'</h2><b>'+m.tool+'</b><p>一人份参考 · '+d.ingredients+'</p><h4>1　'+m.a+'</h4><h4>2　'+m.b+'</h4><small>插画仅示意。遵循设备说明和容量限制，生熟分开，肉蛋鱼虾彻底熟透。</small>'+(d.future?'':btn('edit','记下这一餐',d.slot,'primary'))}
  case 'edit':return '<h2>记录'+d.labels[d.slot]+'</h2><textarea data-k="draft" maxlength="160" placeholder="食物、份量和感受">'+esc(d.draft)+'</textarea>'+ok('submit','保存记录')+(d.r[d.slot]?btn('toggle','删除记录',d.slot,'red'):'')
  case 'weight':return `<h2>记录体重</h2><label>日期<input type="date" value="${d.wd}" max="${d.today}" data-change="wdate"></label>`+input('kg','体重（'+d.unit+'）')+'<small>同日再次保存会更新原记录。</small>'+ok('record','保存体重')
- case 'goal':return '<h2>设置阶段目标</h2><p>最近体重 '+d.latest+' '+d.unit+' · 目标不设期限。仅向 BMI ≥ 24 的适用成人开放，单阶段最多 5%。BMI 仅供筛查。</p>'+input('cm','身高（厘米）')+input('loss','希望减少多少（'+d.unit+'）')+`<label class="row"><input type="checkbox" data-k="adult" ${d.adult?'checked':''}>我在 18 至 64 岁，非孕哺期，无进食障碍史或需医疗指导的情况。</label><p class="red">${d.error}</p>`+ok('goalSave','保存阶段目标')+btn('habits','仅记录习惯，取消减重目标')
+ case 'goal':return '<h2>设置阶段目标</h2><p>最近体重 '+d.latest+' '+d.unit+' · 目标不设期限。仅向 BMI ≥ 24 的适用成人开放，单阶段最多 5%，无需在 30 天内完成。BMI 仅供筛查。</p>'+input('cm','身高（厘米）')+input('loss','希望减少多少（'+d.unit+'）')+`<label class="row"><input type="checkbox" data-k="adult" ${d.adult?'checked':''}>我在 18 至 64 岁，非孕哺期，无进食障碍史或需医疗指导的情况。</label><p class="red">${d.error}</p>`+ok('goalSave','保存阶段目标')+btn('habits','仅记录习惯，取消减重目标')
  }
 }
 function paint(){
@@ -99,7 +149,7 @@ function paint(){
 document.addEventListener('click',e=>{
  let el=e.target.closest('[data-a]')
  if(el)app[el.dataset.a]({currentTarget:el})
- if(e.target===sheet&&!sheet.matches(':hover'))app.close()
+ if(e.target===sheet){const b=sheet.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)app.close()}
 })
 sheet.oncancel=e=>{e.preventDefault();app.close()}
 document.addEventListener('input',e=>{
@@ -107,6 +157,7 @@ document.addEventListener('input',e=>{
  if(k)app.data[k]=e.target.type==='checkbox'?e.target.checked:e.target.value
 })
 document.addEventListener('change',e=>{
+ if(e.target.dataset.k==='feel')app.data.feel=e.target.value
  let a=e.target.dataset.change,v=e.target.value
  if(a&&v&&e.target.validity.valid)app[a]({detail:{value:v}})
 })

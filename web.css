@@ -98,3 +98,36 @@ article{padding:12px 17px calc(112px + env(safe-area-inset-bottom))}
 h3{font-size:17px}h2{font-size:20px}section{padding:15px;border-radius:20px}.pic{width:26%}.meal h3{font-size:16px}
 button,p{font-size:15px}.row{gap:9px}.pill,.chip{padding:8px 11px}small{font-size:13px}
 }
+.setup{max-width:730px;margin:auto;padding:14px 22px 32px}
+.hero{margin:0 0 20px;background:linear-gradient(105deg,#efffd5,#dcfaee);border-radius:24px;padding:9px 14px 9px 0}
+.hero .bean{width:31%;margin:0;max-width:152px}
+.hero b{font-size:13px;color:#468313}
+.hero h1{font-size:26px}
+.setup>h3{margin:20px 0 12px;font-size:18px}
+.setup h3 small{display:inline;font-weight:400}
+.options,.machines{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}
+.opt{background:white;color:#456152;border:1.5px solid #e0e8de;border-radius:14px;font-size:14px;padding:9px 13px;box-shadow:0 2px #e0e8de}
+.opt[aria-pressed=true]{border-color:#73c624;color:#2f7205;background:#f3ffe8;box-shadow:0 2px #65b928}
+.quick .opt{padding:5px 10px;border:none;font-size:13px;background:#f1f6ee;box-shadow:none}
+.machines{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.machines .opt{padding:6px 0;position:relative}
+.machines .opt[aria-pressed=true]:after{content:'✓';position:absolute;right:4px;top:4px;border-radius:50%;background:#55aa0b;color:white;font-size:11px;width:16px;line-height:16px}
+.appliance{display:block;width:62px;aspect-ratio:1;background:url(assets/tools.jpg) no-repeat;background-size:200% 300%;mix-blend-mode:multiply;margin:0 auto}
+.a0{background-position:left center}.a1{background-position:right top}.a2{background-position:left top}.a3{background-position:right center}.a4{background-position:left bottom}.a5{background-position:right bottom}
+.a6{background:none;display:grid;place-items:center}
+.a6:before{content:'▥　⁝';font-size:18px;background:#e8edff;border:3px solid #3d547f;border-radius:8px;box-shadow:0 3px #adb9cd;color:#476398;width:49px}
+.pair .opt{flex:1}
+.confirm{text-align:center}
+.numbers,.fields{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.numbers div{background:#f4f9f1;border-radius:14px;padding:13px 2px;text-align:center}
+.numbers strong{font-size:20px}
+.numbers small{font-size:12px}
+.fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fields label{margin:0}.fields select{display:block;width:100%;margin-top:6px;height:51px}
+.wrap{overflow-wrap:anywhere;white-space:pre-wrap}
+.swap{flex:none;color:#578163;font-weight:600;font-size:14px}
+output:not(:empty){display:block;position:sticky;bottom:0;background:white;padding:10px}
+@media(max-width:550px){.hero h1{font-size:22px}.hero small{font-size:12px}.setup{padding:10px 16px 22px}.opt{font-size:13px}.machines{gap:7px}.appliance{width:52px}.quick .opt{padding:5px 8px}.setup>h3{margin:18px 0 10px;font-size:16px}.pair .opt{font-size:15px}.setup .primary{margin-top:15px}.setup .confirm{position:sticky;bottom:0;padding:1px 0 calc(5px + env(safe-area-inset-bottom));background:white;box-shadow:0 -6px 15px white;z-index:1}.confirm .primary{margin:10px 0}.setup .opt{min-height:38px}}
+.actions{display:flex;gap:6px;margin:10px 0 15px}
+.actions button{background:#f0f8eb;border-radius:13px;flex:1;font-size:14px;padding:10px 0}
+@media(max-width:365px){.actions button{font-size:12px}}
