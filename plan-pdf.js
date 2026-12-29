@@ -94,7 +94,7 @@ const planPDF=(()=>{
      right(amount(f,b.items[f]),x+365,top,Math.min(18,step*.72))
     })
    })
-   line('常备调味    油、盐、生抽、醋、葱姜蒜、芝麻油和黑胡椒',52,1123,18,ink,true)
+   line('常备调味    油、盐、生抽、醋、葱姜蒜、芝麻油、孜然和黑胡椒',52,1123,18,ink,true)
    line('按菜单全部用量估算，采购前请扣除库存。生鲜分批购买，调味料按需准备。',52,1161,17,mid)
   }
   return {daily,grocery}

@@ -143,3 +143,10 @@ output:not(:empty){display:block;position:sticky;bottom:0;background:white;paddi
 .pdfSave,.pdfLink{text-decoration:none;color:#245e0a;font-weight:750}
 .pdfSave{text-align:center}
 @media(max-width:420px){article>.row:first-child:has(.pdfBtn){gap:3px;flex-wrap:wrap}.pdfBtn{padding:8px;font-size:13px}article>.row:first-child:has(.pdfBtn) button{font-size:13px;padding-inline:5px}}
+.sample{margin:15px 0;padding:14px 17px;background:#f5faef;border-radius:19px;color:#274e29}
+.sample .row+.row{border-top:1px solid #e1ebda;padding:9px 0;line-height:1.55;font-size:15px}
+.sample .row:first-child{margin-bottom:9px}.sample .row b{font-size:13px;color:#3d8413}
+.sample small{font-size:12px}.sample .grow{font-weight:600}.sample .grow small{font-weight:400}
+.alternative{display:block;width:100%;text-align:left;padding:15px 16px;border-radius:16px;border:1px solid #d9e5d3;margin:10px 0}
+.alternative:hover{background:#f2ffe8}.alternative strong{display:block;font-size:17px;color:#153c2a;margin:4px 0}
+.alternative small{font-weight:400}.alternative b{display:inline-block;background:#eff9e7;padding:3px 9px;border-radius:9px;font-size:13px;margin-top:6px}

@@ -38,6 +38,19 @@ const symbols=[
  '<circle cx="12" cy="8" r="5"/><path d="M3 21q0-6 9-6t9 6"/>'
 ]
 const ico=i=>`<svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${symbols[i]}</svg>`
+function kitchenSample(c,d){
+ const offset=d.p<0?0:(Math.max(today(),app.db.start)-app.db.start)%30
+ const sample=[0,1,2].map(i=>mealFor(c,offset,i,app.db.swaps?.[token(c)+'_'+Math.max(today(),app.db.start)+'_'+i]||0))
+ const eggBlocked=c.gear.includes(3)&&c.avoid.includes(3)
+ const limited=!c.gear.some(g=>[0,1,2,4,6].includes(g))
+ const msg=[eggBlocked?'已避开鸡蛋，蒸蛋锅暂停使用。':'',limited?'当前组合不适合烹制生肉，搭配即食蛋白和可生食蔬菜。':'',c.gear.includes(0)?'电饭锅需支持煮粥和煮汤。':''].filter(Boolean).join('')
+ return '<div class="sample" aria-live="polite"><div class="row split"><strong>第 '+(offset+1)+' 天预览</strong><small>随选择更新</small></div>'+sample.map((m,i)=>'<div class="row"><b>'+labels[i]+'</b><div class="grow">'+m.name+'<small>'+m.tool+' · '+m.tech+'</small></div></div>').join('')+(msg?'<small>'+msg+'</small>':'')+'</div>'
+}
+function swapPicker(d){
+ return '<h2>换一道'+labels[d.slot]+'</h2><p>综合比较厨具、主料、前后两天的菜单和现有采购清单。</p>'+
+ btn('swap','换成推荐搭配',d.slot,'primary')+
+ d.choices.map(c=>`<button class="alternative" data-a="swap" data-i="${d.slot}" data-off="${c.off}"><small>${c.m.tool} · 约 ${c.m.mins} 分钟</small><strong>${c.m.name}</strong><small>${c.m.food.join('、')}</small><b>${c.added?'清单新增 '+c.added+' 种食材':'沿用清单食材'}</b></button>`).join('')
+}
 function welcome(d){
  const c=d.config
  const opt=(key,i,title,yes)=>`<button class="opt" data-a="option" data-key="${key}" data-i="${i}" aria-pressed="${yes}">${title}</button>`
@@ -50,6 +63,7 @@ function welcome(d){
  <small>${!c.gear.length?'未选厨具，将安排免开火餐。':'已选 '+c.gear.map(k=>gearNames[k]).join('、')}</small>
  <h3>02　主食偏好</h3><div class="options pair">${opt('rice',1,'🍚　米饭版',c.rice)}${opt('rice',0,'🍠　无米饭版',!c.rice)}</div>
  <small>${c.rice?(heating?'每天午餐有米饭，晚餐轮换米饭和其他主食。':c.gear.includes(6)?'请准备可微波加热的熟米饭。':'请另备新鲜米饭或可直接食用的熟米饭。'):'以面食、全谷物和薯类替代米饭，保留主食。'}</small>
+ ${kitchenSample(c,d)}
  <h3>03　运动基础</h3><div class="options pair">${levels.map((t,i)=>opt('level',i,t,c.level===i)).join('')}</div>
  <small>第一周从每天 ${10+c.level*5} 分钟步行起步，每周安排力量练习和休息。</small>
  <h3>04　不想吃的食材 <small>选填</small></h3><div class="options">${exclusions.map((t,i)=>opt('avoid',i,t,c.avoid.includes(i))).join('')}</div>
@@ -115,7 +129,7 @@ function mealsView(d){
  return dateNav(d)+`<div class="banner row">${bean}<div class="grow"><h3>${d.future?'提前看看吃什么':d.total===5?'五颗星集齐啦！':'第 ' +d.day+' 天 · 坚持好习惯'}</h3>${bar(d.total*20)}<small>⭐ 已完成 ${d.total} / 5 项</small></div></div>`
  +(d.future?'':'<div class="actions">'+btn('metric','＋ 每日记录')+btn('workout','记运动',1)+btn('weigh','＋ 体重',d.n)+'</div>'+waterView(d))
  +head('一日三餐',btn('tab','采购清单 ›',1))
- +d.meals.map((m,i)=>card(btn('recipe',pic(m)+`<div><b>${m.label}　${m.time}</b><h3>${m.name}</h3><small>${m.tool} · 约 ${m.mins} 分钟 · 做法 ›</small></div>`,i,'row meal')+`<div class="row split line">${d.future?'':btn('edit',m.log?'已吃 · '+esc(m.log):'＋ 记实际饮食',i,'left')}${m.log?'':btn('swap','换一道',i,'swap')}${check(i)}</div>`)).join('')
+ +d.meals.map((m,i)=>card(btn('recipe',pic(m)+`<div><b>${m.label}　${m.time}</b><h3>${m.name}</h3><small>${m.tool} · 约 ${m.mins} 分钟 · 做法 ›</small></div>`,i,'row meal')+`<div class="row split line">${d.future?'':btn('edit',m.log?'已吃 · '+esc(m.log):'＋ 记实际饮食',i,'left')}${m.log?'':'<button class="swap" data-a="swap" data-mode="pick" data-i="'+i+'">换一道</button>'}${check(i)}</div>`)).join('')
  +(d.future?'':btn('edit',d.r[5]?'加餐 · '+esc(d.r[5]):'＋ 记录加餐或饮品',5,'left'))
  +trainingView(d)
 }
@@ -124,7 +138,7 @@ function cartView(d){
  '<p>9 餐合并估算，按库存和食量调整。</p>'+bar(d.bought*100/d.num)+
  `<div class="row split"><b>已备齐 ${d.bought} / ${d.num} 种</b>${btn('tab','看三餐和做法 ›',0)}</div>`+
  d.lists.map(g=>card('<h3>'+g.name+'</h3>'+g.items.map(f=>`<button data-a="buy" data-f="${f.name}" class="row line food ${f.done?'done':''}"><i class="tick">${f.done?'✓':''}</i><span class="grow">${f.name}</span>${f.amount}</button>`).join(''))).join('')+
- '<p>另备油、盐、生抽、醋、葱姜蒜、芝麻油和黑胡椒。生鲜分批购买，注意过敏原。</p>'+btn('tab','查看每日三餐',0,'primary')
+ '<p>另备油、盐、生抽、醋、葱姜蒜、芝麻油、孜然和黑胡椒。生鲜分批购买，注意过敏原。</p>'+btn('tab','查看每日三餐',0,'primary')
 }
 function weightView(d){
  return head('体重记录',btn('units',d.unit+' ⇄','','pill'))+
@@ -144,12 +158,13 @@ function popup(d){
  const input=(k,label)=>`<label>${label}<input inputmode="decimal" data-k="${k}" value="${esc(d[k])}"></label>`
  const ok=(a,t)=>btn(a,t,'','primary')
  switch(d.modal){
+ case 'alternatives':return swapPicker(d)
  case 'pdf':return pdfDialog(d)
  case 'drink':return '<h2>饮水记录</h2><small>'+d.date+' · 点加减按钮时使用下方杯量。</small>'+input('ml','当天总量（毫升）')+input('cup','每杯容量（毫升，之后沿用）')+ok('saveDrink','保存')
  case 'workout':return workoutForm(d)
  case 'metrics':return metricForm(d)
  case 'calendar':return '<h2>30 天计划</h2><div class="grid">'+d.days.map(x=>btn('go',x.d,x.n,x.n===d.n?'chip':x.full?'pill':'')).join('')+'</div><p>浅绿表示集齐 5 项 · 未来日期仅供预览</p>'+btn('go','回到今天',d.now,'primary')
- case 'recipe':{const m=d.meal;return pic(m)+'<h2>'+m.name+'</h2><b>'+m.tool+'</b><p>一人份参考 · '+d.ingredients+'</p><h4>1　'+m.a+'</h4><h4>2　'+m.b+'</h4><small>插画仅示意。遵循设备说明和容量限制，生熟分开，肉蛋鱼虾彻底熟透。</small>'+(d.future?'':btn('edit','记下这一餐',d.slot,'primary'))}
+ case 'recipe':{const m=d.meal;return pic(m)+'<h2>'+m.name+'</h2><b>'+m.tool+'</b><p>一人份参考 · '+d.ingredients+'</p><h4>1　'+m.a+'</h4><h4>2　'+m.b+'</h4><small>插画为相近菜品示意，请按上方文字备料。遵循设备说明和容量限制，生熟分开，肉蛋鱼虾彻底熟透。</small>'+(d.future?'':btn('edit','记下这一餐',d.slot,'primary'))}
  case 'edit':return '<h2>记录'+d.labels[d.slot]+'</h2><textarea data-k="draft" maxlength="160" placeholder="食物、份量和感受">'+esc(d.draft)+'</textarea>'+ok('submit','保存记录')+(d.r[d.slot]?btn('toggle','删除记录',d.slot,'red'):'')
  case 'weight':return `<h2>记录体重</h2><label>日期<input type="date" value="${d.wd}" max="${d.today}" data-change="wdate"></label>`+input('kg','体重（'+d.unit+'）')+'<small>同日再次保存会更新原记录。</small>'+ok('record','保存体重')
  case 'goal':return '<h2>设置阶段目标</h2><p>最近体重 '+d.latest+' '+d.unit+' · 目标不设期限。仅向 BMI ≥ 24 的适用成人开放，单阶段最多 5%，无需在 30 天内完成。BMI 仅供筛查。</p>'+input('cm','身高（厘米）')+input('loss','希望减少多少（'+d.unit+'）')+`<label class="row"><input type="checkbox" data-k="adult" ${d.adult?'checked':''}>我在 18 至 64 岁，非孕哺期，无进食障碍史或需医疗指导的情况。</label><p class="red">${d.error}</p>`+ok('goalSave','保存阶段目标')+btn('habits','仅记录习惯，取消减重目标')
