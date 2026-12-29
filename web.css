@@ -131,3 +131,4 @@ output:not(:empty){display:block;position:sticky;bottom:0;background:white;paddi
 .actions{display:flex;gap:6px;margin:10px 0 15px}
 .actions button{background:#f0f8eb;border-radius:13px;flex:1;font-size:14px;padding:10px 0}
 @media(max-width:365px){.actions button{font-size:12px}}
+.a1,.a5{clip-path:inset(0 0 0 8%)}.a2{clip-path:inset(0 3% 0 0)}
