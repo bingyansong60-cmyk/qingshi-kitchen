@@ -62,15 +62,29 @@ function daily(d){
  return card(head('每日记录',d.future?'':btn('metric','填写 / 修改 ›'))+
  numbers([[r.mins,'运动 · 分钟'],[r.steps,'步数'],[r.sleep,'睡眠 · 小时'],[r.water,'饮水 · 毫升'],[r.waist,'腰围 · 厘米'],[r.feel||'—','体感']])+
  (r.exercise||r.memo?'<p class="wrap">'+esc([r.exercise,r.memo].filter(Boolean).join(' · '))+'</p>':'')+
- (d.future?'':`<div class="row split line">${btn('waterPlus','＋ 250 ml 水','','pill')}${btn('weigh',app.db.weights[d.n]?'修改当日体重':'＋ 记体重',d.n)}</div>`))
+ (d.future?'':`<div class="row split line">${btn('drink','调整饮水量','','pill')}${btn('weigh',app.db.weights[d.n]?'修改当日体重':'＋ 记体重',d.n)}</div>`))
+}
+function waterView(d){
+ return '<div class="drink row split">'+btn('waterMinus','−','','stepper')+btn('drink','💧 '+(d.r.water??0)+' ml <small>每次 '+(app.db.cup||250)+' ml · 调整</small>')+btn('waterPlus','＋','','stepper')+'</div>'
 }
 function trainingView(d){
- const t=training(d.day-1,(app.db.pref||defaultPref(d.p)).level,d.r.feel==='累'||app.db.days[d.n-1]?.feel==='累')
- const check=i=>d.future?'':btn('toggle',d.r[i]?'✓ 已打卡':'打卡',i,d.r[i]?'pill':'chip')
- return '<h2>运动与作息</h2>'+card('<small>阶段 '+t.week+' / 4　'+['适应','建立节奏','稳步增加','巩固'][t.week-1]+'</small>'+head('👟 '+d.activity,check(3))+
- (d.strength?'<p>每轮做 6 次稳椅坐站、6 次靠墙俯卧撑和 8 次扶墙提踵。慢起慢落，组间休息 1 分钟。</p>':'')+
- (t.rest?'<p>今天不安排训练，按需要轻柔伸展或充分休息。</p>':'<p>从慢走热身开始，可分段原地踏步。保持能说话的强度，结束前放慢脚步，不适就停。</p>')+
- '<small>打卡只记完成状态。实际运动分钟请在每日记录里填写。</small><hr>'+head('🌙 规律作息',check(4))+'<p>07:00 起床 · 工作间隙起身走走 · 22:30 放下手机 · 23:00 入睡。按日程调整。</p>')+daily(d)
+ const t=smartPlan(app.db,d.n),r=d.r
+ const done=!!r[3]
+ return '<h2>运动与作息</h2>'+card(
+ head('阶段 '+t.week+' · '+['适应','建立节奏','稳步增加','巩固'][t.week-1],btn('workout','修改计划 ›',0))+
+ '<h3 class="wrap">👟 '+esc(t.activity)+'</h3><small>'+(t.custom?'自定义 · ':'建议 · 约 ')+t.minutes+' 分钟</small>'+
+ (t.strength?'<p>每轮做 6 次稳椅坐站、6 次靠墙俯卧撑和 8 次扶墙提踵。慢起慢落，组间休息 1 分钟。</p>':'')+
+ (t.rest?'<p>按需要轻柔伸展或充分休息。</p>':t.custom?'<p>按体力调整，如感疲劳可选择休息。</p>':'<p>从慢走热身开始，可分段原地踏步。保持能说话的强度，结束前放慢脚步，不适就停。</p>')+
+ (d.future?'':'<div class="line row split"><div class="grow wrap">'+(done?'✓ 已打卡':'实际运动')+'<small>'+esc(r.exercise||r[3]||'')+' '+(r.mins!=null?r.mins+' 分钟':'未记录时长')+'</small></div>'+btn('workout',done||r.mins!=null?'修改记录':'记录并打卡',1,'chip')+'</div>')+
+ '<hr>'+head('🌙 规律作息',d.future?'':btn('toggle',r[4]?'✓ 已打卡':'打卡',4,r[4]?'pill':'chip'))+'<p>07:00 起床 · 工作间隙起身走走 · 22:30 放下手机 · 23:00 入睡。按日程调整。</p>')+daily(d)
+}
+const sports=['散步','快走','原地踏步','居家力量','瑜伽','骑行','游泳','休息']
+function workoutForm(d){
+ return '<h2>'+(d.actual?'实际运动':'修改运动计划')+'</h2><small>'+d.date+' · '+(d.actual?'按当天总量填写，保存后更新周报。':'仅修改这一天，不影响已经记录的运动。')+'</small>'+
+ '<div class="options">'+sports.map((s,i)=>btn('sportPick',s,i,'opt')).join('')+'</div>'+
+ '<label>运动内容，可组合填写<input data-k="sport" maxlength="100" value="'+esc(d.sport)+'"></label><label>总分钟数<input data-k="duration" type="number" min="0" max="1440" value="'+esc(d.duration)+'" placeholder="休息填 0"></label>'+
+ btn('saveSport',d.actual?'保存记录并打卡':'保存当天计划','','primary')+
+ (d.actual?(d.r[3]||d.r.exercise||d.r.mins!=null?btn('clearSport','删除实际运动记录','','red'):''):btn('clearSport','恢复系统推荐'))
 }
 function report(d){
  const s=app.db,end=d.now,w=summary(s,end,7),month=summary(s,end,30)
@@ -87,7 +101,7 @@ function report(d){
 }
 function metricForm(d){
  return '<h2>每日记录</h2><small>'+d.date+' · 选填，清空后保存可删除。</small><label>实际运动<input data-k="exercise" maxlength="50" value="'+esc(d.exercise)+'" placeholder="例如散步、靠墙俯卧撑"></label><div class="fields">'+measures.map(([k,label])=>'<label>'+label+'<input inputmode="decimal" data-k="'+k+'" value="'+esc(d[k])+'"></label>').join('')+
- '<label>体感<select data-k="feel">'+['','轻松','适中','累'].map(x=>'<option value="'+x+'" '+(x===d.feel?'selected':'')+'>'+(x||'未选')+'</option>').join('')+'</select></label></div><small>标记「累」会降低当天及次日的计划强度，已完成的打卡保留。</small><label>饮食感受 / 备注<textarea maxlength="250" data-k="memo">'+esc(d.memo)+'</textarea></label>'+btn('saveMetric','保存记录','','primary')
+ '<label>体感<select data-k="feel">'+['','轻松','适中','累'].map(x=>'<option value="'+x+'" '+(x===d.feel?'selected':'')+'>'+(x||'未选')+'</option>').join('')+'</select></label></div><small>标记「累」会降低当天及次日的系统推荐强度，自定义计划不变。</small><label>饮食感受 / 备注<textarea maxlength="250" data-k="memo">'+esc(d.memo)+'</textarea></label>'+btn('saveMetric','保存记录','','primary')
 }
 function dateNav(d){
  const cart=d.tab===1,prev=cart?d.first-3:d.n-1
@@ -97,7 +111,7 @@ function dateNav(d){
 function mealsView(d){
  const check=i=>d.future?'':btn('toggle',d.r[i]?'✓ 已打卡':'打卡',i,d.r[i]?'pill':'chip')
  return dateNav(d)+`<div class="banner row">${bean}<div class="grow"><h3>${d.future?'提前看看吃什么':d.total===5?'五颗星集齐啦！':'第 ' +d.day+' 天 · 坚持好习惯'}</h3>${bar(d.total*20)}<small>⭐ 已完成 ${d.total} / 5 项</small></div></div>`
- +(d.future?'':'<div class="actions">'+btn('metric','＋ 每日记录')+btn('waterPlus','＋ 250 ml 水')+btn('weigh','＋ 体重',d.n)+'</div>')
+ +(d.future?'':'<div class="actions">'+btn('metric','＋ 每日记录')+btn('workout','记运动',1)+btn('weigh','＋ 体重',d.n)+'</div>'+waterView(d))
  +head('一日三餐',btn('tab','采购清单 ›',1))
  +d.meals.map((m,i)=>card(btn('recipe',pic(m)+`<div><b>${m.label}　${m.time}</b><h3>${m.name}</h3><small>${m.tool} · 约 ${m.mins} 分钟 · 做法 ›</small></div>`,i,'row meal')+`<div class="row split line">${d.future?'':btn('edit',m.log?'已吃 · '+esc(m.log):'＋ 记实际饮食',i,'left')}${m.log?'':btn('swap','换一道',i,'swap')}${check(i)}</div>`)).join('')
  +(d.future?'':btn('edit',d.r[5]?'加餐 · '+esc(d.r[5]):'＋ 记录加餐或饮品',5,'left'))
@@ -128,6 +142,8 @@ function popup(d){
  const input=(k,label)=>`<label>${label}<input inputmode="decimal" data-k="${k}" value="${esc(d[k])}"></label>`
  const ok=(a,t)=>btn(a,t,'','primary')
  switch(d.modal){
+ case 'drink':return '<h2>饮水记录</h2><small>'+d.date+' · 点加减按钮时使用下方杯量。</small>'+input('ml','当天总量（毫升）')+input('cup','每杯容量（毫升，之后沿用）')+ok('saveDrink','保存')
+ case 'workout':return workoutForm(d)
  case 'metrics':return metricForm(d)
  case 'calendar':return '<h2>30 天计划</h2><div class="grid">'+d.days.map(x=>btn('go',x.d,x.n,x.n===d.n?'chip':x.full?'pill':'')).join('')+'</div><p>浅绿表示集齐 5 项 · 未来日期仅供预览</p>'+btn('go','回到今天',d.now,'primary')
  case 'recipe':{const m=d.meal;return pic(m)+'<h2>'+m.name+'</h2><b>'+m.tool+'</b><p>一人份参考 · '+d.ingredients+'</p><h4>1　'+m.a+'</h4><h4>2　'+m.b+'</h4><small>插画仅示意。遵循设备说明和容量限制，生熟分开，肉蛋鱼虾彻底熟透。</small>'+(d.future?'':btn('edit','记下这一餐',d.slot,'primary'))}

@@ -91,7 +91,10 @@ function smartPlan(s,n){
  const get=(k,i)=>mealFor(pref,(k-s.start)%30,i,s.swaps?.[id+'_'+k+'_'+i]||0)
  const cart={}
  for(let k=first;k<first+3;k++)for(let i=0;i<3;i++)for(const f of get(k,i).food)cart[f]=(cart[f]||0)+1
- return {menus:[0,1,2].map(i=>get(n,i)),cart,batch:first+'_'+id+'_'+s.people,plan:(pref.rice?'米饭版':'无米饭版')+' · '+pref.gear.length+' 件厨具',...training((n-s.start)%30,pref.level,s.days[n-1]?.feel==='累'||s.days[n]?.feel==='累')}
+ const custom=s.workouts?.[n]
+ const movement=training((n-s.start)%30,pref.level,s.days[n-1]?.feel==='累'||s.days[n]?.feel==='累')
+ if(custom)Object.assign(movement,{activity:custom.name,minutes:custom.mins,strength:false,rest:custom.mins===0,custom:true})
+ return {menus:[0,1,2].map(i=>get(n,i)),cart,batch:first+'_'+id+'_'+s.people,plan:(pref.rice?'米饭版':'无米饭版')+' · '+pref.gear.length+' 件厨具',...movement}
 }
 const measures=[['mins','运动分钟',0,1440],['steps','步数',0,150000],['sleep','睡眠小时',0,24],['water','饮水毫升',0,20000],['waist','腰围厘米',25,300]]
 const smartActions={
@@ -155,15 +158,65 @@ const smartActions={
    next[k]=v
   }
   for(const k of ['feel','exercise','memo'])next[k]=d[k].trim()
+  if(next[3]&&next.exercise)next[3]=next.exercise
   this.db.days[this.n]=next
   if(this.save()){this.close();toast('记录已更新')}
  },
- waterPlus(){
+ waterPlus(){this.changeWater(1)},
+ waterMinus(){this.changeWater(-1)},
+ changeWater(sign){
   if(this.n>today())return
   let r=this.db.days[this.n]||(this.db.days[this.n]={})
-  if((r.water||0)>19750)return toast('请核对饮水量')
-  r.water=(r.water||0)+250
-  if(this.save())toast('已加 250 毫升')
+  const before=r.water||0,total=Math.max(0,before+sign*(this.db.cup||250))
+  if(before===total)return toast('当前已是 0 毫升')
+  if(total>20000)return toast('请核对饮水量')
+  r.water=total
+  this.save()
+ },
+ drink(){if(this.n<=today())this.setData({modal:'drink',ml:this.data.r.water??0,cup:this.db.cup||250})},
+ saveDrink(){
+  if(this.n>today())return
+  const cup=Number(this.data.cup),water=Number(this.data.ml)
+  if(!Number.isInteger(cup)||cup<1||cup>2000)return toast('每杯请输入 1 至 2000 毫升')
+  if(String(this.data.ml).trim()===''||!Number.isInteger(water)||water<0||water>20000)return toast('请核对当日总毫升数')
+  this.db.cup=cup
+  const r=this.db.days[this.n]||(this.db.days[this.n]={})
+  r.water=water
+  if(this.save()){this.close();toast('饮水记录已保存')}
+ },
+ workout(e){
+  const actual=!!idx(e),r=this.data.r
+  if(actual&&this.n>today())return
+  const t=smartPlan(this.db,this.n)
+  const suggested=t.custom?t.activity:t.rest?'休息':t.activity.includes('恢复')?'轻松走':t.activity.replace(/\s*\d+ 分钟/g,'')
+  this.setData({modal:'workout',actual,sport:actual?(r.exercise||r[3]||suggested):suggested,duration:actual?(r.mins??''):t.minutes})
+ },
+ sportPick(e){
+  const name=sports[idx(e)]
+  this.setData({sport:name,duration:name==='休息'?0:this.data.duration})
+ },
+ saveSport(){
+  const {actual,sport,duration}=this.data
+  if(actual&&this.n>today())return
+  const mins=Number(duration),name=sport.trim()
+  if(!name)return toast('请填写运动内容')
+  if(String(duration).trim()===''||!Number.isInteger(mins)||mins<0||mins>1440)return toast('请核对分钟数，休息填 0')
+  if(actual){
+   const r=this.db.days[this.n]||(this.db.days[this.n]={})
+   r.exercise=name;r.mins=mins;r[3]=name
+  }else{
+   this.db.workouts=this.db.workouts||{}
+   this.db.workouts[this.n]={name,mins}
+  }
+  if(this.save()){this.close();toast(actual?'运动已记录并打卡':'已更新当天计划')}
+ },
+ clearSport(){
+  if(this.data.actual){
+   if(!confirm('移除当天的运动记录和打卡？'))return
+   const r=this.db.days[this.n]||{}
+   delete r.exercise;delete r.mins;delete r[3]
+  }else if(this.db.workouts)delete this.db.workouts[this.n]
+  if(this.save())this.close()
  },
  exportLog(){
   const rows=[['日期','早餐','午餐','晚餐','加餐','运动打卡','作息打卡','运动类型','运动分钟','步数','饮水毫升','睡眠小时','腰围厘米','体重kg','感受','备注']]

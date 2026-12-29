@@ -132,3 +132,6 @@ output:not(:empty){display:block;position:sticky;bottom:0;background:white;paddi
 .actions button{background:#f0f8eb;border-radius:13px;flex:1;font-size:14px;padding:10px 0}
 @media(max-width:365px){.actions button{font-size:12px}}
 .a1,.a5{clip-path:inset(0 0 0 8%)}.a2{clip-path:inset(0 3% 0 0)}
+.drink{background:#edf8ff;border:1px solid #d8eefa;padding:4px 12px;border-radius:17px}
+.drink button{color:#12619c;font-size:18px}.drink small{font-size:12px;color:#426d8d}
+.drink .stepper{width:45px;height:44px;font-size:24px;line-height:24px;background:white;border-radius:14px;box-shadow:0 3px #c8e1f4}
