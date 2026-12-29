@@ -1,0 +1,109 @@
+<template name="pic"><view class="pic"><image src="{{src}}" style="left:{{x}}%;top:{{y}}%"/></view></template>
+<view class="page">
+<block wx:if="{{choosing}}">
+ <view class="row intro"><image class="bean" src="/assets/bean.jpg"/><view class="bubble">嗨，我是小青！<view class="muted">一起安排 30 天的三餐吧。</view></view></view>
+ <view class="title">家里有哪些厨具？</view>
+ <view class="muted">选一套现有的组合，随时可以换。</view>
+ <view wx:for="{{kitchens}}" wx:key="index" class="card row option {{pick===index?'chosen':''}}" data-i="{{index}}" bindtap="choose" hover-class="press">
+  <view class="tool"><image src="/assets/tools.jpg" style="top:{{-100*index}}%"/></view>
+  <view class="grow"><view class="bold">{{item[0]}}</view><view>{{item[1]}}</view><view class="small">{{item[2]}}</view></view>
+  <view class="tick {{pick===index?'yes':''}}">{{pick===index?'✓':''}}</view>
+ </view>
+ <view class="muted center">无米饭菜单 · 保留多种主食 · 记录仅存本机</view>
+ <view class="dock"><view class="btn" hover-class="press" bindtap="start">生成菜单和采购清单</view><view wx:if="{{p>=0}}" bindtap="back" class="link center">取消切换</view></view>
+</block>
+<block wx:else>
+ <block wx:if="{{tab===0 || tab===1}}">
+  <view class="row between"><view class="link" bindtap="settings">{{plan}} ⇄</view><view class="tag" data-m="calendar" bindtap="open">第 {{day}} / 30 天 ▾</view></view>
+  <view class="row between dates">
+   <view class="arrow" data-i="{{tab===1?first-3:n-1}}" bindtap="go">‹</view>
+   <view data-m="calendar" bindtap="open">{{tab===1?range:date}} {{tab===0?(future?'· 预览':n===now?'· 今天':'· 回顾'):''}}</view>
+   <view class="arrow" data-i="{{tab===1?first+3:n+1}}" bindtap="go">›</view>
+  </view>
+ </block>
+ <block wx:if="{{tab===0}}">
+  <view class="row banner"><image class="bean" src="/assets/bean.jpg"/><view class="grow"><view class="bold">{{future?'提前看看吃什么':total===5?'五颗星集齐啦！':'好好吃饭，慢慢来'}}</view><view class="track"><view style="width:{{total*20}}%"/></view><view class="small">⭐ 已完成 {{total}} / 5 项</view></view></view>
+  <view class="row between"><view class="heading">一日三餐</view><view class="link" data-i="1" bindtap="tab">采购清单 ›</view></view>
+  <view class="card" wx:for="{{meals}}" wx:key="label">
+   <view class="row" data-i="{{index}}" bindtap="recipe">
+    <template is="pic" data="{{...item}}"/>
+    <view class="grow"><view class="small green">{{item.label}}　{{item.time}}</view><view class="bold">{{item.name}}</view><view class="small">{{item.tool}} · 做法 ›</view></view>
+   </view>
+   <view wx:if="{{!future}}" class="row between line"><view class="grow link wrap" data-i="{{index}}" bindtap="edit">{{item.log?'已吃 · '+item.log:'＋ 记实际饮食'}}</view><view class="chip {{item.log?'done':''}}" data-i="{{index}}" bindtap="toggle">{{item.log?'✓ 已打卡':'打卡'}}</view></view>
+  </view>
+  <view wx:if="{{!future}}" class="link wrap" data-i="5" bindtap="edit">{{r[5]?'加餐 · '+r[5]:'＋ 记录加餐或饮品'}}</view>
+  <view class="heading">居家运动与作息</view>
+  <view class="card"><view class="row between"><view class="grow bold">👟 {{activity}}</view><view wx:if="{{!future}}" class="chip {{r[3]?'done':''}}" data-i="3" bindtap="toggle">{{r[3]?'✓ 已完成':'打卡'}}</view></view>
+   <view class="muted" wx:if="{{strength}}">每轮做 6 次稳椅坐站、6 次靠墙俯卧撑和 8 次扶墙提踵。动作慢一点，组间休息 1 分钟。</view>
+   <view class="muted">可原地踏步或分段走，以能说话为宜。量力而行，不适就停，休息日也能打卡。</view>
+   <view class="row between line"><view class="bold">🌙 规律作息</view><view wx:if="{{!future}}" class="chip {{r[4]?'done':''}}" data-i="4" bindtap="toggle">{{r[4]?'✓ 已完成':'打卡'}}</view></view>
+   <view class="muted">07:00 起床 · 工作间隙起身走走 · 22:30 放下手机 · 23:00 入睡。按自己的日程调整。</view>
+  </view>
+ </block>
+ <block wx:elif="{{tab===1}}">
+  <view class="row between"><view class="title">三天采购清单</view><picker range="{{[1,2,3,4,5,6]}}" value="{{people-1}}" bindchange="people"><view class="tag">{{people}} 人份 ▾</view></picker></view>
+  <view class="muted">9 餐合并估算，按库存和食量调整。</view>
+  <view class="track"><view style="width:{{bought*100/num}}%"/></view>
+  <view class="row between"><text class="green">已备齐 {{bought}} / {{num}} 种</text><text class="link" data-i="0" bindtap="tab">看三餐和做法 ›</text></view>
+  <view class="card" wx:for="{{lists}}" wx:key="name">
+   <view class="bold">{{item.name}}</view>
+   <view class="row line {{food.done?'strike':''}}" wx:for="{{item.items}}" wx:for-item="food" wx:key="name" data-f="{{food.name}}" bindtap="buy"><view class="tick {{food.done?'yes':''}}">{{food.done?'✓':''}}</view><text class="grow">{{food.name}}</text><text>{{food.amount}}</text></view>
+  </view>
+  <view class="muted">检查家中常备调味料，如油、盐、生抽、醋、葱姜蒜、芝麻油和黑胡椒。生鲜分批购买，注意过敏原。</view>
+  <view class="btn" bindtap="tab" data-i="0">开始看三餐</view>
+ </block>
+ <block wx:elif="{{tab===2}}">
+  <view class="row between"><view class="title">体重记录</view><view class="tag" bindtap="units">{{unit}} ⇄</view></view>
+  <view class="card"><view class="muted">最近一次 {{history[0].date}}</view><view class="big">{{latest}} <text>{{unit}}</text></view>
+   <view class="row between"><text>{{goal}}</text><text class="link" bindtap="target">设目标</text></view>
+   <view wx:if="{{hasGoal}}" class="track"><view style="width:{{progress}}%"/></view>
+   <view class="btn" bindtap="weigh">＋ 记录体重</view>
+  </view>
+  <view class="heading">最近 7 次趋势 · {{unit}}</view>
+  <view class="card row chart" wx:if="{{chart.length}}"><view wx:for="{{chart}}" wx:key="index" class="col">{{item.v}}<view class="bar" style="height:{{item.h}}rpx"/>{{item.label}}</view></view>
+  <view wx:else class="center"><image class="bean" src="/assets/bean.jpg"/><view class="muted">记下第一笔，就能在这里看变化。</view></view>
+  <view class="muted">柱高按近期范围缩放。尽量在相似条件下称重，关注长期变化。</view>
+  <view class="line row between" wx:for="{{history}}" wx:key="k"><text>{{item.date}}</text><text class="link" data-i="{{item.k}}" bindtap="weigh">{{item.value}} {{unit}} · 修改</text><text class="small" bindtap="remove" data-i="{{item.k}}">删除</text></view>
+ </block>
+ <block wx:else>
+  <view class="row intro"><image class="bean" src="/assets/bean.jpg"/><view><view class="title">集齐 {{stars}} 天</view><view class="muted">从 {{from}} 开始记录</view></view></view>
+  <view class="card"><view class="row between" bindtap="settings">我的厨房 <text class="link">{{plan}} ›</text></view>
+  <view class="line row between" data-i="2" bindtap="tab">体重管理 <text class="link">查看 ›</text></view>
+  <picker mode="date" start="{{from}}" end="{{today}}" value="{{today}}" bindchange="review"><view class="line link">按日期回看饮食与打卡 ›</view></picker></view>
+  <view class="card"><view class="bold">吃得合适，比打满分重要</view><view class="muted">菜单供一般成年人参考，每 30 天循环。分量是采购估算，不是摄入上限。按饥饱和活动量增减主食、蔬菜、蛋白质及加餐。未成年人、孕哺期、慢性病或有进食障碍史者请先咨询专业人员。</view></view>
+  <view class="card"><view class="bold">你的记录只留在本机</view><view class="muted">无需登录，不上传到服务器。分享仅发送小程序入口。换设备或清理缓存可能丢失记录。共用设备请注意隐私。</view><view class="line danger" bindtap="reset">清除全部记录</view></view>
+ </block>
+ <view class="dock row"><view wx:for="{{tabs}}" wx:key="*this" class="nav {{tab===index?'active':''}}" data-i="{{index}}" bindtap="tab"><view>{{icons[index]}}</view>{{item}}</view></view>
+</block>
+</view>
+<view wx:if="{{modal}}" class="mask" bindtap="close"><view class="sheet" catchtap="noop">
+ <view class="row between"><view class="heading">{{modal==='calendar'?'30 天计划':modal==='recipe'?meal.label+' · 一人份':modal==='weight'?'记录体重':modal==='goal'?'设置阶段目标':'记录'+labels[slot]}}</view><view class="arrow" bindtap="close">×</view></view>
+ <block wx:if="{{modal==='calendar'}}">
+  <view class="grid"><view wx:for="{{days}}" wx:key="n" class="day {{item.full?'full':''}} {{item.n===n?'current':''}}" data-i="{{item.n}}" bindtap="go">{{item.d}}</view></view>
+  <view class="muted">浅绿代表集齐 5 项 · 未来日期仅可预览</view><view class="btn" bindtap="go" data-i="{{now}}">回到今天</view>
+ </block>
+ <block wx:elif="{{modal==='recipe'}}">
+  <view class="large"><template is="pic" data="{{...meal}}"/></view>
+  <view class="title">{{meal.name}}</view><view class="link">{{meal.tool}}</view><view class="muted">{{ingredients}}</view>
+  <view class="step">1　{{meal.a}}</view><view class="step">2　{{meal.b}}</view>
+  <view class="muted">插画仅示意，按食量调整。遵循设备说明和容量限制，生熟分开，肉蛋鱼虾彻底熟透。</view>
+  <view wx:if="{{!future}}" class="btn" data-i="{{slot}}" bindtap="edit">记下这一餐</view>
+ </block>
+ <block wx:elif="{{modal==='edit'}}">
+  <textarea maxlength="160" value="{{draft}}" placeholder="食物、份量和感受" data-k="draft" bindinput="field"/>
+  <view class="btn" bindtap="submit">保存记录</view><view wx:if="{{r[slot]}}" class="link center" data-i="{{slot}}" bindtap="toggle">删除记录</view>
+ </block>
+ <block wx:elif="{{modal==='weight'}}">
+  <picker mode="date" value="{{wd}}" end="{{today}}" bindchange="wdate"><view class="tag">{{wd}}　更改日期 ▾</view></picker>
+  <input type="digit" value="{{kg}}" data-k="kg" bindinput="field" placeholder="输入体重（{{unit}}）"/>
+  <view class="muted">同一天再次保存会更新原记录。当前单位为 {{unit}}。</view>
+  <view class="btn" bindtap="record">保存体重</view>
+ </block>
+ <block wx:elif="{{modal==='goal'}}">
+  <view class="muted">最近体重 {{latest}} {{unit}} · 目标不设期限。仅向 BMI ≥ 24 的适用成人开放，单阶段最多 5%。BMI 仅供筛查。</view>
+  <input type="digit" value="{{cm}}" data-k="cm" bindinput="field" placeholder="身高（厘米）"/>
+  <input type="digit" value="{{loss}}" data-k="loss" bindinput="field" placeholder="希望减少多少（{{unit}}）"/>
+  <view class="row"><switch checked="{{adult}}" color="#58bd16" bindchange="adult"/><view class="small grow">我在 18 至 64 岁，非孕哺期，无进食障碍史或需医疗指导的情况。</view></view>
+  <view class="danger">{{error}}</view><view class="btn" bindtap="goalSave">保存阶段目标</view><view class="link center" bindtap="habits">仅记录习惯，取消减重目标</view>
+ </block>
+</view></view>

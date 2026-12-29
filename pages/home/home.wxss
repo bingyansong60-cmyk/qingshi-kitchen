@@ -1,0 +1,66 @@
+page{color:#233d33;background:#fff;font:28rpx/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+view,input,textarea{box-sizing:border-box}
+.page{max-width:900rpx;margin:auto;padding:22rpx 36rpx calc(218rpx + env(safe-area-inset-bottom))}
+.row{display:flex;align-items:center;gap:16rpx}
+.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.center{text-align:center}
+.title,.heading,.bold,.big,.btn,.chip,.link,.tag,.dates,.nav{font-weight:800}
+.title{font-size:44rpx;letter-spacing:-1rpx;line-height:1.35}
+.heading{font-size:34rpx;margin:28rpx 0 12rpx}
+.bold{font-size:31rpx;line-height:1.45;margin:4rpx 0}
+.muted,.small{font-size:26rpx;color:#63796e;line-height:1.65;margin:8rpx 0}
+.small{font-size:23rpx;margin:3rpx 0}
+.green,.link{color:#34860e}
+.link{padding:14rpx 0;font-size:27rpx}
+.wrap{word-break:break-all}
+.bean{width:222rpx;height:148rpx;flex:none}
+.intro{margin:12rpx 0 32rpx}
+.intro .bean{width:250rpx;height:167rpx}
+.bubble{padding:18rpx 24rpx;border:4rpx solid #e5ecdf;border-radius:32rpx;font-weight:800}
+.bubble .muted{font-weight:500;font-size:24rpx;margin:0}
+.card{background:white;border-radius:34rpx;border:3rpx solid #e3eae4;box-shadow:0 6rpx 0 #e3eae4;margin:22rpx 0 28rpx;padding:24rpx}
+.option{min-height:176rpx;padding:16rpx;font-size:26rpx}
+.option.chosen{border-color:#79cf24;box-shadow:0 6rpx 0 #60b817;background:#f6ffe9}
+.tool{width:172rpx;height:92rpx;overflow:hidden;position:relative;mix-blend-mode:multiply}
+.tool image{width:100%;height:300%;position:absolute}
+.tick{width:44rpx;height:44rpx;line-height:38rpx;text-align:center;border-radius:16rpx;border:4rpx solid #dce5df;color:white;font-weight:900;flex:none}
+.option .tick{border-radius:50%}
+.yes{background:#60bd0c;border-color:#60bd0c}
+.btn{font-size:32rpx;background:#64c810;color:#143e09;text-align:center;line-height:94rpx;border-radius:30rpx;box-shadow:0 8rpx 0 #419c04;margin:32rpx 0 15rpx}
+.press,.btn:active,.chip:active{transform:translateY(5rpx);box-shadow:none}
+.dock{position:fixed;bottom:0;left:0;right:0;background:white;border-top:3rpx solid #eef2ec;padding:14rpx 32rpx calc(16rpx + env(safe-area-inset-bottom));z-index:3}
+.dock .btn{margin-top:6rpx}
+.nav{flex:1;text-align:center;color:#65776c;font-size:23rpx;padding:6rpx;border-radius:25rpx}
+.nav view{font-size:38rpx}
+.active,.tag,.arrow,.full{background:#edfbdb;color:#377d15}
+.tag{display:inline-block;padding:10rpx 22rpx;border-radius:25rpx;font-size:26rpx}
+.dates{margin:16rpx 0 24rpx;font-size:30rpx}
+.arrow{border-radius:22rpx;font-size:43rpx;width:72rpx;text-align:center;line-height:64rpx}
+.banner{border-radius:36rpx;padding:20rpx 28rpx 20rpx 0;background:linear-gradient(125deg,#edffd7,#dcf8ed)}
+.banner .bean{mix-blend-mode:multiply}
+.track{height:22rpx;background:#e1eadb;border-radius:20rpx;overflow:hidden;margin:18rpx 0 10rpx}
+.track view{background:#70cd19;border-radius:inherit;height:100%;box-shadow:inset 0 -5rpx 0 #58b509;transition:width .24s}
+.pic{width:164rpx;height:164rpx;overflow:hidden;position:relative}
+.pic image{position:absolute;width:300%;height:500%}
+.large .pic{width:310rpx;height:310rpx;margin:auto}
+.line{padding:18rpx 0 3rpx;margin-top:14rpx;border-top:2rpx solid #edf1ed}
+.chip{background:#62bf10;color:#123e05;padding:10rpx 24rpx;box-shadow:0 5rpx 0 #469706;border-radius:22rpx;font-size:26rpx}
+.done{background:#ecfbdc;color:#387910;box-shadow:none}
+.strike{color:#819489;text-decoration:line-through}
+.big{font-size:78rpx}
+.big text{font-size:32rpx}
+.chart{align-items:flex-end;gap:4rpx}
+.col{flex:1;text-align:center;font-size:21rpx;color:#4b6650}
+.bar{width:32rpx;background:#7bd237;border-radius:20rpx;margin:10rpx auto}
+.danger{color:#af3939;font-size:26rpx;margin-top:15rpx}
+.mask{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(13,38,23,.44);display:flex;align-items:flex-end;z-index:8}
+.sheet{width:100%;max-height:88vh;overflow-y:auto;background:white;border-radius:48rpx 48rpx 0 0;padding:30rpx 38rpx calc(34rpx + env(safe-area-inset-bottom))}
+.sheet .heading{margin:0}
+.sheet>.row:first-child{margin-bottom:24rpx}
+.grid{display:flex;flex-wrap:wrap;gap:12rpx;margin:28rpx 0}
+.day{border:3rpx solid #e3eddd;width:100rpx;line-height:78rpx;text-align:center;border-radius:22rpx;font-weight:bold}
+.current{background:#62bf10;color:white;border-color:#4caa06}
+.step{margin:22rpx 0;font-size:30rpx}
+input,textarea{background:#f6f9f4;border:3rpx solid #deebd7;margin:22rpx 0;border-radius:24rpx;padding:20rpx;width:100%;height:98rpx;font-size:30rpx}
+textarea{height:230rpx}
