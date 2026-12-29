@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm')
 let elements={},storage={}
 const ctx=vm.createContext({queueMicrotask,setTimeout,clearTimeout,console,assert,confirm:()=>true,window:{scrollTo(){},addEventListener(){}},document:{getElementById:k=>elements[k]={showModal(){this.open=true},close(){this.open=false},querySelector(){return {}}},addEventListener(){}},localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v}})
-for(let f of ['web.js','menu.js','smart.js','pages/home/home.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx)
+for(let f of ['web.js','menu.js','smart.js','plan-pdf.js','pages/home/home.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx)
 vm.runInContext(`
 paint()
 const event=(i,key)=>({currentTarget:{dataset:{i,key}}})
@@ -46,6 +46,14 @@ assert(app.data.bought===1)
 for(const {items} of app.data.lists){
  for(const item of items)assert(item.amount===amount(item.name,smartPlan(app.db,app.n).cart[item.name]))
 }
+const exportData=planPDF.snapshot(app.db,app.data,30,true)
+assert.equal(exportData.days.length,30)
+assert.equal(exportData.batches.length,10)
+assert.equal(exportData.days[app.data.day-1].menus[1].name,app.data.meals[1].name)
+assert.deepEqual(exportData.batches[Math.floor((app.data.day-1)/3)].items,smartPlan(app.db,app.n).cart)
+assert(!JSON.stringify(exportData).includes('原有早餐'))
+assert.equal(planPDF.snapshot(app.db,app.data,7,false).batches.length,0)
+assert.equal(planPDF.snapshot(app.db,app.data,1,false).days[0].n,app.now)
 app.go(event(app.now+1));app.toggle(event(0));assert.equal(app.data.total,0)
 
 for(let mask=0;mask<128;mask++){

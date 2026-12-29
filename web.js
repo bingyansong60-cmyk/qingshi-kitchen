@@ -15,8 +15,10 @@ const wx={
  pageScrollTo:()=>window.scrollTo(0,0),reLaunch:()=>location.reload()
 }
 function Page(o){
- app=Object.assign(o,smartActions)
+ app=Object.assign(o,smartActions,pdfActions)
  app.setData=patch=>{Object.assign(o.data,patch);if(!queued){queued=true;queueMicrotask(()=>{queued=false;paint()})}}
+ const closeModal=app.close
+ app.close=function(){if(this.data.modal==='pdf')pdfRun++;closeModal.call(this)}
  app.onLoad()
  if(!app.db.pref)app.data.choosing=true
  app.data.config=app.db.pref||defaultPref(app.db.plan)
@@ -94,7 +96,7 @@ function report(d){
  while(k>=s.start&&count(s.days[k])===5){streak++;k--}
  const dif=w.weigh>=3&&prior.weigh>=3?(w.kg-prior.kg).toFixed(1):null
  const advice=s.days[end]?.feel==='累'?'今天标记了疲劳，明天会优先安排恢复。':!w.logged?'完成运动后，补记实际分钟，周报就能汇总。':w.meals<7?'试试先记下一顿实际吃过的饭，没按菜单吃也能记录。':'已记录 '+w.meals+' 餐。下一周继续保持规律饮食和充足休息。'
- return head('我的进度',btn('exportLog','导出 CSV ↓'))+card('<h3>最近 7 天</h3>'+
+ return head('我的进度',btn('exportLog','导出 CSV ↓'))+btn('openPdf','导出计划 PDF','','pill')+card('<h3>最近 7 天</h3>'+
  numbers([[w.meals,'已记餐次'],[w.move,'运动分钟'],[w.walk,'累计步数'],[w.sleep,'平均睡眠 h'],[w.kg,'平均体重 '+d.unit],[w.full,'集齐天数']])+
  '<small>按有记录的日期计算平均值，体重共 '+w.weigh+' 天。'+(dif===null?'连续两周各记录至少 3 天体重后显示周均变化。':'比前一周平均体重变化 '+(dif>0?'+':'')+dif+' '+d.unit+'。')+'</small><p>'+advice+'</p>')+
  card('<h3>最近 30 天</h3>'+numbers([[month.meals,'已记餐次'],[month.move,'运动分钟'],[month.full,'集齐天数']])+'<small>截至今天或昨天，连续集齐 '+streak+' 天。体重不参与打卡评分。</small>')
@@ -105,7 +107,7 @@ function metricForm(d){
 }
 function dateNav(d){
  const cart=d.tab===1,prev=cart?d.first-3:d.n-1
- return `<div class="row split">${btn('settings',d.plan+' ⚙')}<button class="pill" data-a="open" data-m="calendar">第 ${d.day} / 30 天 ▾</button></div>
+ return `<div class="row split">${btn('settings',d.plan+' ⚙')}${btn('openPdf','导出 PDF','','pdfBtn')}<button class="pill" data-a="open" data-m="calendar">第 ${d.day} / 30 天 ▾</button></div>
  <div class="row split date"><button data-a="go" data-i="${prev}" ${prev<app.db.start?'disabled':''} aria-label="上一组">‹</button><button data-a="open" data-m="calendar">${cart?d.range:d.date+(d.future?' · 预览':d.n===d.now?' · 今天':' · 回顾')}</button>${btn('go','›',cart?d.first+3:d.n+1)}</div>`
 }
 function mealsView(d){
@@ -142,6 +144,7 @@ function popup(d){
  const input=(k,label)=>`<label>${label}<input inputmode="decimal" data-k="${k}" value="${esc(d[k])}"></label>`
  const ok=(a,t)=>btn(a,t,'','primary')
  switch(d.modal){
+ case 'pdf':return pdfDialog(d)
  case 'drink':return '<h2>饮水记录</h2><small>'+d.date+' · 点加减按钮时使用下方杯量。</small>'+input('ml','当天总量（毫升）')+input('cup','每杯容量（毫升，之后沿用）')+ok('saveDrink','保存')
  case 'workout':return workoutForm(d)
  case 'metrics':return metricForm(d)
